@@ -2,10 +2,19 @@
 
 // one concept per milestone. status: ⬜ not started · 🟡 in progress · ✅ done
 
-1. 🟡 **Protocol fundamentals**
+1. ✅ **Protocol fundamentals**
    - Goal: stdio server with a single tool (zod input schema), exercised with MCP Inspector.
      Covers JSON-RPC framing, the per-request protocol version and `server/discover`
      (spec 2026-07-28, with `initialize` as the legacy fallback) and capabilities.
+   - Built: `convert_epoch` tool, served with `serveStdio` for both protocol eras,
+     tested through an in-memory MCP client. Decisions in ADRs 0001–0005.
+   - What I learned:
+     - Even though MCP isn't traditional HTTP, the server still models business errors:
+       they go back as `isError` results with clear information, so the LLM can decide what to do next.
+     - Validation has to give the LLM clear information. Static limits go in the Zod schema,
+       where the model sees them in `tools/list` before calling; runtime checks stay in the handler.
+     - Calling the handler directly only tests the happy path. Everything that depends on the
+       server answering through the protocol (schema listing, validation, unknown tools) needs a real client.
 
 2. ⬜ **Resources and prompts**
    - Goal: expose read-only resources (static and templated URIs) and parameterized prompts;
