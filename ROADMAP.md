@@ -2,9 +2,10 @@
 
 // one concept per milestone. status: ⬜ not started · 🟡 in progress · ✅ done
 
-1. ⬜ **Protocol fundamentals**
+1. 🟡 **Protocol fundamentals**
    - Goal: stdio server with a single tool (zod input schema), exercised with MCP Inspector.
-     Covers the initialize handshake, capabilities and JSON-RPC framing.
+     Covers JSON-RPC framing, the per-request protocol version and `server/discover`
+     (spec 2026-07-28, with `initialize` as the legacy fallback) and capabilities.
 
 2. ⬜ **Resources and prompts**
    - Goal: expose read-only resources (static and templated URIs) and parameterized prompts;
