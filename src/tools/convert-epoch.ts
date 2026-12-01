@@ -2,8 +2,11 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 
 // The schema is the contract the model reads: names and descriptions matter.
+// Static limits go here, so the model sees them in tools/list before calling.
+const MAX_DATE_MS = 8.64e15; // the range a JavaScript Date can represent
 const input = z.object({
-  epochMs: z.number().int().describe('Unix timestamp in milliseconds, e.g. a Kafka record timestamp'),
+  epochMs: z.number().int().min(-MAX_DATE_MS).max(MAX_DATE_MS)
+    .describe('Unix timestamp in milliseconds, e.g. a Kafka record timestamp'),
   timeZone: z.string().default('UTC').describe('IANA time zone, e.g. America/Argentina/Buenos_Aires'),
 });
 
