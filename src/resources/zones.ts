@@ -25,11 +25,19 @@ function describeZone(zone: string, now = new Date()) {
   return { zone, utcOffset, localTime };
 }
 
+// Autocomplete for the {zone} variable: what the user typed so far is `value`.
+// Case-insensitive substring match. Return every match: the SDK caps the
+// answer at the spec's 100 values and reports total and hasMore from this list.
+function completeZone(value: string): string[] {
+  const needle = value.toLowerCase();
+  return listTimeZones().filter((zone) => zone.toLowerCase().includes(needle));
+}
+
 export function registerZoneTemplate(server: McpServer): void {
   server.registerResource(
     'time-zone',
     // {+zone} lets the value keep its slashes: time://zones/America/Argentina/Buenos_Aires
-    new ResourceTemplate('time://zones/{+zone}', { list: undefined }),
+    new ResourceTemplate('time://zones/{+zone}', { list: undefined, complete: { zone: completeZone } }),
     { title: 'Time zone details', description: 'Current UTC offset and local time of one IANA zone.', mimeType: 'application/json' },
     async (uri, variables) => {
       const zone = decodeURIComponent(String(variables.zone));
