@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/server';
+import { registerZonesResource } from './resources/zones.js';
 import { registerConvertEpoch } from './tools/convert-epoch.js';
 
 // A factory, not a singleton: serveStdio asks for one instance per connection,
@@ -9,5 +10,6 @@ export function createServer(): McpServer {
     { capabilities: { tools: {} } },
   );
   registerConvertEpoch(server);
+  registerZonesResource(server);
   return server;
 }
