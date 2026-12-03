@@ -18,7 +18,7 @@ export function registerZonesResource(server: McpServer): void {
 }
 
 // Offset and wall-clock time of a zone right now, e.g. "GMT-03:00".
-function describeZone(zone: string, now = new Date()) {
+export function describeZone(zone: string, now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(now);
   const utcOffset = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT';
   const localTime = now.toLocaleString('en-US', { timeZone: zone, hour12: false });
