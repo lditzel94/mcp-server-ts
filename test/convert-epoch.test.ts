@@ -1,26 +1,16 @@
-import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
-import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import type { Client } from '@modelcontextprotocol/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createServer } from '../src/server.js';
+import { connectClient } from './helpers.js';
 
-// A real client talks to the real server entry over a linked in-memory pair:
-// same JSON-RPC messages as stdio, without spawning a process.
 let client: Client;
-let closeServer: () => Promise<void>;
+let close: () => Promise<void>;
 
 beforeEach(async () => {
-  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  closeServer = serveStdio(createServer, { transport: serverSide }).close;
-  client = new Client(
-    { name: 'test-client', version: '0.0.0' },
-    { versionNegotiation: { mode: { pin: '2026-07-28' } } },
-  );
-  await client.connect(clientSide);
+  ({ client, close } = await connectClient());
 });
 
 afterEach(async () => {
-  await client.close();
-  await closeServer();
+  await close();
 });
 
 const text = (result: Awaited<ReturnType<Client['callTool']>>) =>
