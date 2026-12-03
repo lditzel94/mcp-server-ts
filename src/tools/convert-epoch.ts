@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
+import { isValidTimeZone } from '../time-zones.js';
 
 // The schema is the contract the model reads: names and descriptions matter.
 // Static limits go here, so the model sees them in tools/list before calling.
@@ -9,16 +10,6 @@ const input = z.object({
     .describe('Unix timestamp in milliseconds, e.g. a Kafka record timestamp'),
   timeZone: z.string().default('UTC').describe('IANA time zone, e.g. America/Argentina/Buenos_Aires'),
 });
-
-// Intl throws a RangeError for zones it does not know; turn that into a boolean.
-function isValidTimeZone(timeZone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export function registerConvertEpoch(server: McpServer): void {
   server.registerTool(

@@ -1,10 +1,5 @@
-import type { McpServer } from '@modelcontextprotocol/server';
-
-// Intl lists canonical IANA zones only and leaves out 'UTC', which
-// convert_epoch accepts (it is even its default), so we add it first.
-export function listTimeZones(): string[] {
-  return ['UTC', ...Intl.supportedValuesOf('timeZone')];
-}
+import { type McpServer, ResourceNotFoundError, ResourceTemplate } from '@modelcontextprotocol/server';
+import { isValidTimeZone, listTimeZones } from '../time-zones.js';
 
 export function registerZonesResource(server: McpServer): void {
   server.registerResource(
@@ -12,12 +7,34 @@ export function registerZonesResource(server: McpServer): void {
     'time://zones',
     {
       title: 'Time zones',
-      description: 'Every IANA time zone this server accepts in convert_epoch.',
+      description: 'Canonical IANA time zones known to this server. Aliases such as America/Argentina/Buenos_Aires are accepted too.',
       mimeType: 'application/json',
     },
     // The handler gets the URI that was asked for and returns its contents.
     async (uri) => ({
       contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(listTimeZones()) }],
     }),
+  );
+}
+
+// Offset and wall-clock time of a zone right now, e.g. "GMT-03:00".
+function describeZone(zone: string, now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(now);
+  const utcOffset = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT';
+  const localTime = now.toLocaleString('en-US', { timeZone: zone, hour12: false });
+  return { zone, utcOffset, localTime };
+}
+
+export function registerZoneTemplate(server: McpServer): void {
+  server.registerResource(
+    'time-zone',
+    // {+zone} lets the value keep its slashes: time://zones/America/Argentina/Buenos_Aires
+    new ResourceTemplate('time://zones/{+zone}', { list: undefined }),
+    { title: 'Time zone details', description: 'Current UTC offset and local time of one IANA zone.', mimeType: 'application/json' },
+    async (uri, variables) => {
+      const zone = decodeURIComponent(String(variables.zone));
+      if (!isValidTimeZone(zone)) throw new ResourceNotFoundError(uri.href);
+      return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(describeZone(zone)) }] };
+    },
   );
 }
