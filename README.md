@@ -6,7 +6,7 @@ A lab where I learn the Model Context Protocol by building an MCP server in Type
 
 ## What this lab teaches
 
-- How MCP works on the wire: the initialize handshake, capabilities and JSON-RPC messages.
+- How MCP works on the wire: JSON-RPC messages, the per-request protocol version, `server/discover` and capabilities.
 - The three server primitives: tools, resources and prompts.
 - Transports: stdio for local clients, Streamable HTTP with sessions for remote ones.
 - Securing a remote server with bearer tokens and OAuth.
@@ -15,19 +15,25 @@ A lab where I learn the Model Context Protocol by building an MCP server in Type
 
 ## Architecture
 
-// milestone 1: one process, one tool, stdio.
+// milestone 2: one process over stdio, with a tool, two resources and a prompt.
 
 ```mermaid
 flowchart LR
   host["MCP host<br/>(Inspector, Claude Desktop, IDE)"] -- "JSON-RPC over stdin/stdout" --> entry["serveStdio<br/>src/index.ts"]
   entry -- "one instance per connection" --> server["createServer()<br/>src/server.ts"]
-  server --> tool["convert_epoch<br/>src/tools/convert-epoch.ts"]
+  server --> tool["tool: convert_epoch"]
+  server --> res["resources: time://zones<br/>time://zones/{+zone}"]
+  server --> prompt["prompt: explain_timestamp"]
+  tool & res & prompt --> tz["src/time-zones.ts<br/>one validity rule"]
   entry -. "logs" .-> stderr[(stderr)]
   style entry fill:#0a0a0b,stroke:#f4b740,color:#f4b740
 ```
 
 - `serveStdio` answers both the 2026-07-28 protocol (per-request version, `server/discover`) and legacy clients that open with `initialize`.
-- `convert_epoch` turns a Unix timestamp in milliseconds into UTC and local time. Bad input comes back as `isError: true` with a message written for the model.
+- **Tool** `convert_epoch` turns a Unix timestamp in milliseconds into UTC and local time. Bad input comes back as `isError: true` with a message written for the model.
+- **Resources** `time://zones` lists the canonical IANA zones; the template `time://zones/{+zone}` returns one zone's current offset and local time, with completion on `zone`.
+- **Prompt** `explain_timestamp` builds a message asking the model to use `convert_epoch`, with the zone embedded as a resource.
+- Tools report errors to the model (`isError`); resources and prompts report them to the host (JSON-RPC `-32602`).
 - stdout only carries MCP messages; logs go to stderr.
 
 ## Run it

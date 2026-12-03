@@ -16,9 +16,18 @@
      - Calling the handler directly only tests the happy path. Everything that depends on the
        server answering through the protocol (schema listing, validation, unknown tools) needs a real client.
 
-2. ⬜ **Resources and prompts**
+2. ✅ **Resources and prompts**
    - Goal: expose read-only resources (static and templated URIs) and parameterized prompts;
      understand when to use each one instead of a tool.
+   - Built: `time://zones` resource, `time://zones/{+zone}` template with completion, and the
+     `explain_timestamp` prompt with the zone embedded as a resource. Decisions in ADRs 0006–0008.
+   - What I learned:
+     - Resources and prompts aren't something the LLM receives and can correct itself on, so a
+       missing resource or a bad prompt argument is a protocol error, not an `isError` result.
+     - If validation used the canonical zone list, an alias like `America/Argentina/Buenos_Aires`
+       would fail, and the "converts an epoch" test would catch it.
+     - Cutting a list before handing it to the SDK loses information: the user would see fewer
+       results than really exist, and a test that only counts values can't tell the difference.
 
 3. ⬜ **Streamable HTTP transport and sessions**
    - Goal: serve the same server over HTTP: session IDs, SSE streaming for responses,
